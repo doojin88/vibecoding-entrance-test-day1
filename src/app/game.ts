@@ -7,8 +7,8 @@ export const GAME_CONFIG = {
   ENEMY_SPAWN_INTERVAL: 1000, // 1 second
   ENEMY_MIN_SPEED: 2,
   ENEMY_MAX_SPEED: 4,
-  DIFFICULTY_SCALING: 0.1, // Speed increase per second
-  MAX_SPEED_MULTIPLIER: 3, // Maximum speed multiplier
+  LEVEL_SPEED_INCREASE: 0.5, // Speed increase per level
+  SCORE_PER_LEVEL: 10, // Score needed to advance to next level
 } as const;
 
 // Game state types
@@ -19,6 +19,8 @@ export interface GameData {
   score: number;
   timeLeft: number;
   startTime: number;
+  currentLevel: number;
+  nextLevel: number;
 }
 
 // Input state
@@ -70,6 +72,8 @@ export class Game {
       score: 0,
       timeLeft: GAME_CONFIG.TIME_LIMIT,
       startTime: Date.now(),
+      currentLevel: 1,
+      nextLevel: 2,
     };
 
     // Initialize player
@@ -213,19 +217,25 @@ export class Game {
     this.gameLoop();
   }
 
-  private getDifficultyMultiplier(): number {
-    const elapsed = (Date.now() - this.gameData.startTime) / 1000;
-    const multiplier = 1 + (elapsed * GAME_CONFIG.DIFFICULTY_SCALING);
-    return Math.min(multiplier, GAME_CONFIG.MAX_SPEED_MULTIPLIER);
+  private getLevelSpeedMultiplier(): number {
+    return 1 + ((this.gameData.currentLevel - 1) * GAME_CONFIG.LEVEL_SPEED_INCREASE);
+  }
+
+  private updateLevel(): void {
+    const newLevel = Math.floor(this.gameData.score / GAME_CONFIG.SCORE_PER_LEVEL) + 1;
+    if (newLevel > this.gameData.currentLevel) {
+      this.gameData.currentLevel = newLevel;
+      this.gameData.nextLevel = newLevel + 1;
+    }
   }
 
   private spawnEnemies(): void {
     this.enemySpawnInterval = setInterval(() => {
       if (this.gameData.state !== 'playing') return;
 
-      const difficultyMultiplier = this.getDifficultyMultiplier();
+      const levelSpeedMultiplier = this.getLevelSpeedMultiplier();
       const baseSpeed = GAME_CONFIG.ENEMY_MIN_SPEED + Math.random() * (GAME_CONFIG.ENEMY_MAX_SPEED - GAME_CONFIG.ENEMY_MIN_SPEED);
-      const adjustedSpeed = baseSpeed * difficultyMultiplier;
+      const adjustedSpeed = baseSpeed * levelSpeedMultiplier;
 
       this.enemies.push({
         x: Math.random() * (GAME_CONFIG.WIDTH - 40),
@@ -259,6 +269,7 @@ export class Game {
       if (enemy.y > GAME_CONFIG.HEIGHT) {
         this.enemies.splice(i, 1);
         this.gameData.score++;
+        this.updateLevel(); // Check for level up
       }
     }
   }
@@ -354,26 +365,32 @@ export class Game {
     this.ctx.font = '20px Arial';
     this.ctx.fillText(`Score: ${this.gameData.score}`, 10, 30);
     this.ctx.fillText(`Time: ${Math.ceil(this.gameData.timeLeft)}`, 10, 60);
+    this.ctx.fillText(`Level: ${this.gameData.currentLevel}`, 10, 90);
     
-    // Show difficulty level
-    const difficultyMultiplier = this.getDifficultyMultiplier();
+    // Show level progress
+    const currentLevelScore = this.gameData.score % GAME_CONFIG.SCORE_PER_LEVEL;
+    const progressToNext = currentLevelScore / GAME_CONFIG.SCORE_PER_LEVEL;
     this.ctx.font = '16px Arial';
-    this.ctx.fillText(`Speed: ${difficultyMultiplier.toFixed(1)}x`, 10, 90);
+    this.ctx.fillText(`Next Level: ${Math.ceil(progressToNext * 100)}%`, 10, 120);
   }
 
   private renderGameOver(): void {
     this.ctx.fillStyle = '#000';
     this.ctx.font = '30px Arial';
     this.ctx.textAlign = 'center';
-    this.ctx.fillText('Game Over!', GAME_CONFIG.WIDTH / 2, GAME_CONFIG.HEIGHT / 2 - 80);
+    this.ctx.fillText('Game Over!', GAME_CONFIG.WIDTH / 2, GAME_CONFIG.HEIGHT / 2 - 120);
+    
     this.ctx.font = '20px Arial';
-    this.ctx.fillText(`Final Score: ${this.gameData.score}`, GAME_CONFIG.WIDTH / 2, GAME_CONFIG.HEIGHT / 2 - 30);
+    this.ctx.fillText(`Final Score: ${this.gameData.score}`, GAME_CONFIG.WIDTH / 2, GAME_CONFIG.HEIGHT / 2 - 80);
+    this.ctx.fillText(`Time Survived: ${GAME_CONFIG.TIME_LIMIT - Math.ceil(this.gameData.timeLeft)}s`, GAME_CONFIG.WIDTH / 2, GAME_CONFIG.HEIGHT / 2 - 50);
+    this.ctx.fillText(`Current Level: ${this.gameData.currentLevel}`, GAME_CONFIG.WIDTH / 2, GAME_CONFIG.HEIGHT / 2 - 20);
+    this.ctx.fillText(`Next Level: ${this.gameData.nextLevel}`, GAME_CONFIG.WIDTH / 2, GAME_CONFIG.HEIGHT / 2 + 10);
     
     // Draw restart button
     const buttonWidth = 150;
     const buttonHeight = 40;
     const buttonX = GAME_CONFIG.WIDTH / 2 - buttonWidth / 2;
-    const buttonY = GAME_CONFIG.HEIGHT / 2 + 20;
+    const buttonY = GAME_CONFIG.HEIGHT / 2 + 50;
     
     // Button background
     this.ctx.fillStyle = '#4CAF50';
@@ -438,6 +455,8 @@ export class Game {
       score: 0,
       timeLeft: GAME_CONFIG.TIME_LIMIT,
       startTime: Date.now(),
+      currentLevel: 1,
+      nextLevel: 2,
     };
 
     // Reset player position
