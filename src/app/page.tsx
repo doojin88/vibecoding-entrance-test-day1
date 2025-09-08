@@ -34,8 +34,7 @@ export default function Home() {
             ref={canvasRef}
             width={GAME_CONFIG.WIDTH}
             height={GAME_CONFIG.HEIGHT}
-            className="border-2 border-gray-800 bg-sky-200 w-full max-w-[500px] h-auto"
-            style={{ maxHeight: '800px' }}
+            className="border-2 border-gray-800 bg-sky-200 w-full max-w-[500px] h-auto max-h-[800px]"
           />
           {/* Mobile touch indicators */}
           <div className="md:hidden absolute inset-0 pointer-events-none">
@@ -50,7 +49,8 @@ export default function Home() {
           </div>
         </div>
         <p className="text-sm text-gray-500 mt-4">
-          Survive for 30 seconds and avoid the falling Akainu!
+          Survive for 30 seconds and avoid the falling Akainu!<br />
+          Click the restart button when the game ends to play again.
         </p>
       </div>
     </div>

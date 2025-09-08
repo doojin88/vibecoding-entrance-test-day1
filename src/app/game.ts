@@ -119,10 +119,54 @@ export class Game {
       this.inputState.rightPressed = false;
     };
 
+    // Handle mouse clicks for restart button
+    const handleMouseClick = (e: MouseEvent) => {
+      if (this.gameData.state === 'gameOver') {
+        const rect = this.canvas.getBoundingClientRect();
+        const mouseX = e.clientX - rect.left;
+        const mouseY = e.clientY - rect.top;
+        
+        // Check if click is on restart button
+        const buttonWidth = 150;
+        const buttonHeight = 40;
+        const buttonX = GAME_CONFIG.WIDTH / 2 - buttonWidth / 2;
+        const buttonY = GAME_CONFIG.HEIGHT / 2 + 20;
+        
+        if (mouseX >= buttonX && mouseX <= buttonX + buttonWidth &&
+            mouseY >= buttonY && mouseY <= buttonY + buttonHeight) {
+          this.restart();
+        }
+      }
+    };
+
+    // Handle touch clicks for restart button
+    const handleTouchClick = (e: TouchEvent) => {
+      if (this.gameData.state === 'gameOver') {
+        e.preventDefault();
+        const touch = e.touches[0];
+        const rect = this.canvas.getBoundingClientRect();
+        const touchX = touch.clientX - rect.left;
+        const touchY = touch.clientY - rect.top;
+        
+        // Check if touch is on restart button
+        const buttonWidth = 150;
+        const buttonHeight = 40;
+        const buttonX = GAME_CONFIG.WIDTH / 2 - buttonWidth / 2;
+        const buttonY = GAME_CONFIG.HEIGHT / 2 + 20;
+        
+        if (touchX >= buttonX && touchX <= buttonX + buttonWidth &&
+            touchY >= buttonY && touchY <= buttonY + buttonHeight) {
+          this.restart();
+        }
+      }
+    };
+
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('keyup', handleKeyUp);
     this.canvas.addEventListener('touchstart', handleTouchStart, { passive: false });
     this.canvas.addEventListener('touchend', handleTouchEnd, { passive: false });
+    this.canvas.addEventListener('click', handleMouseClick);
+    this.canvas.addEventListener('touchstart', handleTouchClick, { passive: false });
 
     // Store cleanup function
     this.cleanup = () => {
@@ -130,6 +174,8 @@ export class Game {
       window.removeEventListener('keyup', handleKeyUp);
       this.canvas.removeEventListener('touchstart', handleTouchStart);
       this.canvas.removeEventListener('touchend', handleTouchEnd);
+      this.canvas.removeEventListener('click', handleMouseClick);
+      this.canvas.removeEventListener('touchstart', handleTouchClick);
     };
   }
 
@@ -253,11 +299,30 @@ export class Game {
     this.ctx.fillStyle = '#000';
     this.ctx.font = '30px Arial';
     this.ctx.textAlign = 'center';
-    this.ctx.fillText('Game Over!', GAME_CONFIG.WIDTH / 2, GAME_CONFIG.HEIGHT / 2 - 50);
+    this.ctx.fillText('Game Over!', GAME_CONFIG.WIDTH / 2, GAME_CONFIG.HEIGHT / 2 - 80);
     this.ctx.font = '20px Arial';
-    this.ctx.fillText(`Final Score: ${this.gameData.score}`, GAME_CONFIG.WIDTH / 2, GAME_CONFIG.HEIGHT / 2);
+    this.ctx.fillText(`Final Score: ${this.gameData.score}`, GAME_CONFIG.WIDTH / 2, GAME_CONFIG.HEIGHT / 2 - 30);
+    
+    // Draw restart button
+    const buttonWidth = 150;
+    const buttonHeight = 40;
+    const buttonX = GAME_CONFIG.WIDTH / 2 - buttonWidth / 2;
+    const buttonY = GAME_CONFIG.HEIGHT / 2 + 20;
+    
+    // Button background
+    this.ctx.fillStyle = '#4CAF50';
+    this.ctx.fillRect(buttonX, buttonY, buttonWidth, buttonHeight);
+    
+    // Button border
+    this.ctx.strokeStyle = '#2E7D32';
+    this.ctx.lineWidth = 2;
+    this.ctx.strokeRect(buttonX, buttonY, buttonWidth, buttonHeight);
+    
+    // Button text
+    this.ctx.fillStyle = '#FFF';
     this.ctx.font = '16px Arial';
-    this.ctx.fillText('Refresh to play again', GAME_CONFIG.WIDTH / 2, GAME_CONFIG.HEIGHT / 2 + 50);
+    this.ctx.fillText('Restart Game', GAME_CONFIG.WIDTH / 2, buttonY + 25);
+    
     this.ctx.textAlign = 'left';
   }
 
@@ -295,5 +360,39 @@ export class Game {
 
   public getGameData(): GameData {
     return { ...this.gameData };
+  }
+
+  public restart(): void {
+    // Stop current game
+    this.stopGame();
+    
+    // Reset game data
+    this.gameData = {
+      state: 'playing',
+      score: 0,
+      timeLeft: GAME_CONFIG.TIME_LIMIT,
+      startTime: Date.now(),
+    };
+
+    // Reset player position
+    this.player = {
+      x: GAME_CONFIG.WIDTH / 2 - 25,
+      y: GAME_CONFIG.HEIGHT - 100,
+      width: 50,
+      height: 50,
+      speed: GAME_CONFIG.PLAYER_SPEED,
+    };
+
+    // Clear enemies
+    this.enemies = [];
+
+    // Reset input state
+    this.inputState = {
+      leftPressed: false,
+      rightPressed: false,
+    };
+
+    // Start new game
+    this.startGame();
   }
 }
