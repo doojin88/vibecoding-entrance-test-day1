@@ -7,6 +7,8 @@ export const GAME_CONFIG = {
   ENEMY_SPAWN_INTERVAL: 1000, // 1 second
   ENEMY_MIN_SPEED: 2,
   ENEMY_MAX_SPEED: 4,
+  DIFFICULTY_SCALING: 0.1, // Speed increase per second
+  MAX_SPEED_MULTIPLIER: 3, // Maximum speed multiplier
 } as const;
 
 // Game state types
@@ -211,16 +213,26 @@ export class Game {
     this.gameLoop();
   }
 
+  private getDifficultyMultiplier(): number {
+    const elapsed = (Date.now() - this.gameData.startTime) / 1000;
+    const multiplier = 1 + (elapsed * GAME_CONFIG.DIFFICULTY_SCALING);
+    return Math.min(multiplier, GAME_CONFIG.MAX_SPEED_MULTIPLIER);
+  }
+
   private spawnEnemies(): void {
     this.enemySpawnInterval = setInterval(() => {
       if (this.gameData.state !== 'playing') return;
+
+      const difficultyMultiplier = this.getDifficultyMultiplier();
+      const baseSpeed = GAME_CONFIG.ENEMY_MIN_SPEED + Math.random() * (GAME_CONFIG.ENEMY_MAX_SPEED - GAME_CONFIG.ENEMY_MIN_SPEED);
+      const adjustedSpeed = baseSpeed * difficultyMultiplier;
 
       this.enemies.push({
         x: Math.random() * (GAME_CONFIG.WIDTH - 40),
         y: -40,
         width: 40,
         height: 40,
-        speed: GAME_CONFIG.ENEMY_MIN_SPEED + Math.random() * (GAME_CONFIG.ENEMY_MAX_SPEED - GAME_CONFIG.ENEMY_MIN_SPEED),
+        speed: adjustedSpeed,
       });
     }, GAME_CONFIG.ENEMY_SPAWN_INTERVAL);
   }
@@ -342,6 +354,11 @@ export class Game {
     this.ctx.font = '20px Arial';
     this.ctx.fillText(`Score: ${this.gameData.score}`, 10, 30);
     this.ctx.fillText(`Time: ${Math.ceil(this.gameData.timeLeft)}`, 10, 60);
+    
+    // Show difficulty level
+    const difficultyMultiplier = this.getDifficultyMultiplier();
+    this.ctx.font = '16px Arial';
+    this.ctx.fillText(`Speed: ${difficultyMultiplier.toFixed(1)}x`, 10, 90);
   }
 
   private renderGameOver(): void {
