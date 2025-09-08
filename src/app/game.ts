@@ -53,6 +53,8 @@ export class Game {
   private inputState: InputState;
   private enemySpawnInterval: NodeJS.Timeout | null = null;
   private gameLoopId: number | null = null;
+  private luffyImage: HTMLImageElement | null = null;
+  private akainuImage: HTMLImageElement | null = null;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -84,7 +86,31 @@ export class Game {
     };
 
     this.setupEventListeners();
-    this.startGame();
+    this.loadImages();
+  }
+
+  private loadImages(): void {
+    // Load Luffy image
+    this.luffyImage = new Image();
+    this.luffyImage.onload = () => {
+      // Start game after images are loaded
+      this.startGame();
+    };
+    this.luffyImage.onerror = () => {
+      console.warn('Failed to load Luffy image, using fallback');
+      this.startGame();
+    };
+    this.luffyImage.src = '/luffy.svg';
+
+    // Load Akainu image
+    this.akainuImage = new Image();
+    this.akainuImage.onload = () => {
+      // Images will be ready when needed
+    };
+    this.akainuImage.onerror = () => {
+      console.warn('Failed to load Akainu image, using fallback');
+    };
+    this.akainuImage.src = '/akainu.svg';
   }
 
   private setupEventListeners(): void {
@@ -269,22 +295,45 @@ export class Game {
 
   private renderPlayer(): void {
     // Draw player (Luffy)
-    this.ctx.fillStyle = '#FF6B6B';
-    this.ctx.fillRect(this.player.x, this.player.y, this.player.width, this.player.height);
-    this.ctx.fillStyle = '#000';
-    this.ctx.font = '12px Arial';
-    this.ctx.fillText('Luffy', this.player.x + 10, this.player.y + 30);
+    if (this.luffyImage && this.luffyImage.complete) {
+      // Draw Luffy image
+      this.ctx.drawImage(
+        this.luffyImage,
+        this.player.x,
+        this.player.y,
+        this.player.width,
+        this.player.height
+      );
+    } else {
+      // Fallback: Draw rectangle if image not loaded
+      this.ctx.fillStyle = '#FF6B6B';
+      this.ctx.fillRect(this.player.x, this.player.y, this.player.width, this.player.height);
+      this.ctx.fillStyle = '#000';
+      this.ctx.font = '12px Arial';
+      this.ctx.fillText('Luffy', this.player.x + 10, this.player.y + 30);
+    }
   }
 
   private renderEnemies(): void {
     // Draw enemies (Akainu)
-    this.ctx.fillStyle = '#FF4500';
     this.enemies.forEach(enemy => {
-      this.ctx.fillRect(enemy.x, enemy.y, enemy.width, enemy.height);
-      this.ctx.fillStyle = '#000';
-      this.ctx.font = '10px Arial';
-      this.ctx.fillText('Akainu', enemy.x + 5, enemy.y + 25);
-      this.ctx.fillStyle = '#FF4500';
+      if (this.akainuImage && this.akainuImage.complete) {
+        // Draw Akainu image
+        this.ctx.drawImage(
+          this.akainuImage,
+          enemy.x,
+          enemy.y,
+          enemy.width,
+          enemy.height
+        );
+      } else {
+        // Fallback: Draw rectangle if image not loaded
+        this.ctx.fillStyle = '#FF4500';
+        this.ctx.fillRect(enemy.x, enemy.y, enemy.width, enemy.height);
+        this.ctx.fillStyle = '#000';
+        this.ctx.font = '10px Arial';
+        this.ctx.fillText('Akainu', enemy.x + 5, enemy.y + 25);
+      }
     });
   }
 
@@ -392,7 +441,7 @@ export class Game {
       rightPressed: false,
     };
 
-    // Start new game
+    // Start new game (images should already be loaded)
     this.startGame();
   }
 }
