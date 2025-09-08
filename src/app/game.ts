@@ -367,11 +367,15 @@ export class Game {
     this.ctx.fillText(`Time: ${Math.ceil(this.gameData.timeLeft)}`, 10, 60);
     this.ctx.fillText(`Level: ${this.gameData.currentLevel}`, 10, 90);
     
+    // Show level speed multiplier
+    const levelSpeedMultiplier = this.getLevelSpeedMultiplier();
+    this.ctx.font = '16px Arial';
+    this.ctx.fillText(`Speed: ${levelSpeedMultiplier.toFixed(1)}x`, 10, 120);
+    
     // Show level progress
     const currentLevelScore = this.gameData.score % GAME_CONFIG.SCORE_PER_LEVEL;
     const progressToNext = currentLevelScore / GAME_CONFIG.SCORE_PER_LEVEL;
-    this.ctx.font = '16px Arial';
-    this.ctx.fillText(`Next Level: ${Math.ceil(progressToNext * 100)}%`, 10, 120);
+    this.ctx.fillText(`Next Level: ${Math.ceil(progressToNext * 100)}%`, 10, 150);
   }
 
   private renderGameOver(): void {
