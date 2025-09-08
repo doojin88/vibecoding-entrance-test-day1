@@ -100,7 +100,7 @@ export class Game {
       console.warn('Failed to load Luffy image, using fallback');
       this.startGame();
     };
-    this.luffyImage.src = '/luffy.svg';
+    this.luffyImage.src = '/luffy.png';
 
     // Load Akainu image
     this.akainuImage = new Image();
@@ -110,7 +110,7 @@ export class Game {
     this.akainuImage.onerror = () => {
       console.warn('Failed to load Akainu image, using fallback');
     };
-    this.akainuImage.src = '/akainu.svg';
+    this.akainuImage.src = '/akainu.png';
   }
 
   private setupEventListeners(): void {
